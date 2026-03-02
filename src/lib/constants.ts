@@ -23,6 +23,7 @@ export interface NavItem {
   id: number;
   label: string;
   href: string;
+  baseHref: string;
   Icon: IconType;
   ActiveIcon: IconType;
 }
@@ -32,6 +33,7 @@ export const MAIN_NAV_ROUTES: NavItem[] = [
     id: 1,
     label: "Dashboard",
     href: "/dashboard",
+    baseHref: "/dashboard",
     Icon: GoHome,
     ActiveIcon: GoHomeFill,
   },
@@ -39,6 +41,7 @@ export const MAIN_NAV_ROUTES: NavItem[] = [
     id: 2,
     label: "Inventory",
     href: "/inventory/p",
+    baseHref: "/inventory",
     Icon: PiBackpack,
     ActiveIcon: PiBackpackFill,
   },
@@ -46,6 +49,7 @@ export const MAIN_NAV_ROUTES: NavItem[] = [
     id: 3,
     label: "Marketplace",
     href: "/marketplace",
+    baseHref: "/marketplace",
     Icon: RiGlobalLine,
     ActiveIcon: RiGlobalFill,
   },
@@ -53,6 +57,7 @@ export const MAIN_NAV_ROUTES: NavItem[] = [
     id: 4,
     label: "Orders",
     href: "/orders",
+    baseHref: "/orders",
     Icon: FiInbox,
     ActiveIcon: RiInboxFill,
   },
@@ -60,6 +65,7 @@ export const MAIN_NAV_ROUTES: NavItem[] = [
     id: 5,
     label: "Shipping",
     href: "/shipping",
+    baseHref: "/shipping",
     Icon: MdOutlineLocalShipping,
     ActiveIcon: MdLocalShipping,
   },
@@ -70,6 +76,7 @@ export const SETTINGS_NAV_ROUTES: NavItem[] = [
     id: 1,
     label: "Settings",
     href: "/settings",
+    baseHref: "/settings",
     Icon: IoSettingsOutline,
     ActiveIcon: IoSettingsSharp,
   },
@@ -77,6 +84,7 @@ export const SETTINGS_NAV_ROUTES: NavItem[] = [
     id: 2,
     label: "Activity & Inventory",
     href: "/activity",
+    baseHref: "/activity",
     Icon: LuActivity,
     ActiveIcon: LuActivity,
   },
@@ -84,6 +92,7 @@ export const SETTINGS_NAV_ROUTES: NavItem[] = [
     id: 3,
     label: "What's New",
     href: "/whats-new",
+    baseHref: "/whats-new",
     Icon: BsExclamationCircle,
     ActiveIcon: BsExclamationCircleFill,
   },
@@ -91,6 +100,7 @@ export const SETTINGS_NAV_ROUTES: NavItem[] = [
     id: 4,
     label: "Help & Support",
     href: "/support",
+    baseHref: "/support",
     Icon: MdSupportAgent,
     ActiveIcon: MdSupportAgent,
   },

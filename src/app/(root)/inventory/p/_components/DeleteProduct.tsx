@@ -24,7 +24,7 @@ const DeleteProductForm = ({ id, setDeleteOpen }: DeleteProductProps) => {
       mutationKey: ["DELETE-PRODUCT"],
       mutationFn: () => DeleteProduct(id),
       onSuccess: () => {
-        client.invalidateQueries({ queryKey: ["PRODUCTS"] });
+        client.invalidateQueries({ queryKey: ["PRODUCTS_INFINITE"] });
         setDeleteOpen(false);
         toaster("Success", "Deleted product successfully");
       },

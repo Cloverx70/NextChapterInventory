@@ -20,14 +20,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { ClipLoader } from "react-spinners";
 import { CreateProduct } from "../action";
 import FilePicker from "@/components/ui/filePicker";
+import { GetAllCategories } from "../../c/action";
 import { Input } from "@/components/ui/input";
 import { IoSearch } from "react-icons/io5";
+import { SimpleSelect } from "@/components/simpleSelect";
 import toaster from "@/components/ui/toaster";
 import { useForm } from "react-hook-form";
 import z from "zod";
@@ -46,15 +48,17 @@ const CreateProductSchema = z.object({
       (file) => !file || ACCEPTED_TYPES.includes(file.type),
       "Only PNG/JPG/WEBP allowed",
     ),
+
   sku: z.string().min(5, "Title must be at least 5 characters long"),
-  stock: z.number().min(0).positive(),
+  stock: z.number().min(0),
   wholesalePrice: z.number().min(0.1).positive(),
   profitPrice: z.number().min(0.1).positive(),
   currency: z.enum(["$", "€"]),
+  removeImage: z.boolean().optional(),
   cid: z.string().optional(),
 });
 
-type CreateProductInputs = z.infer<typeof CreateProductSchema>;
+export type CreateProductInputs = z.infer<typeof CreateProductSchema>;
 
 interface CreateProductFormProps {
   setCreateOpen: React.Dispatch<SetStateAction<boolean>>;
@@ -92,7 +96,7 @@ const CreateProductForm = ({ setCreateOpen }: CreateProductFormProps) => {
           data.cid,
         ),
       onSuccess: () => {
-        client.invalidateQueries({ queryKey: ["PRODUCTS"] });
+        client.invalidateQueries({ queryKey: ["PRODUCTS_INFINITE"] });
         setCreateOpen(false);
         CreateProductsForm.reset();
         toaster("Success", "Created product successfully");
@@ -102,6 +106,13 @@ const CreateProductForm = ({ setCreateOpen }: CreateProductFormProps) => {
         toaster("Error", e.message);
       },
     });
+
+  const { data, isLoading: CategoriesLoading } = useQuery({
+    queryKey: ["CATEGORIES"],
+    queryFn: () => GetAllCategories("", 1000, 1),
+    refetchOnMount: "always",
+    staleTime: 0,
+  });
 
   return (
     <DialogContent>
@@ -129,7 +140,10 @@ const CreateProductForm = ({ setCreateOpen }: CreateProductFormProps) => {
                   <FilePicker
                     file={field.value}
                     onFileSelect={(f) => field.onChange(f)}
-                    onRemove={() => field.onChange(undefined)}
+                    onRemove={() => {
+                      field.onChange(undefined);
+                      CreateProductsForm.setValue("removeImage", true);
+                    }}
                   />
                 </FormControl>
                 <FormMessage />
@@ -157,23 +171,29 @@ const CreateProductForm = ({ setCreateOpen }: CreateProductFormProps) => {
               <FormItem>
                 <FormLabel>Category</FormLabel>
                 <FormControl>
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger className="w-full">
-                      <SelectValue
-                        placeholder="Select Category"
-                        defaultValue={undefined}
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <div className=" relative w-full flex items-center ">
-                        <IoSearch
-                          className=" absolute right-3 text-primary-text"
-                          size={20}
-                        />
-                        <Input placeholder="Search a category" />
-                      </div>
-                    </SelectContent>
-                  </Select>
+                  <SimpleSelect
+                    searchBar={true}
+                    value={field.value ?? "none"}
+                    onChange={(v) => field.onChange(v)}
+                    placeholder="Select Category"
+                    options={
+                      CategoriesLoading
+                        ? [
+                            {
+                              value: "loading",
+                              label: "Loading...",
+                              disabled: true,
+                            },
+                          ]
+                        : [
+                            { value: "none", label: "No category" },
+                            ...(data?.categories ?? []).map((c) => ({
+                              value: c.id,
+                              label: c.name,
+                            })),
+                          ]
+                    }
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -286,7 +306,11 @@ const CreateProductForm = ({ setCreateOpen }: CreateProductFormProps) => {
             )}
           />
 
-          <Button type="submit" className=" bg-primary-text mt-5">
+          <Button
+            type="submit"
+            onClick={() => console.log(CreateProductsForm.formState.errors)}
+            className=" bg-primary-text mt-5"
+          >
             {CreateProductPending ? (
               <ClipLoader color="#f6f1ea" size={20} />
             ) : (

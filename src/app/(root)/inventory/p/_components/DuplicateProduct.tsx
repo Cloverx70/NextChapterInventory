@@ -28,7 +28,7 @@ const DuplicateProductForm = ({
       mutationKey: ["DUPLICATE-PRODUCT"],
       mutationFn: () => DuplicateProduct(id),
       onSuccess: () => {
-        client.invalidateQueries({ queryKey: ["PRODUCTS"] });
+        client.invalidateQueries({ queryKey: ["PRODUCTS_INFINITE"] });
         setDuplicateOpen(false);
         toaster("Success", "Duplicated product successfully");
       },

@@ -14,6 +14,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { GetAllDeals, IDeal } from "./action";
 import {
   Table,
   TableBody,
@@ -22,195 +23,209 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useMemo, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { DotLoader } from "react-spinners";
 import { MoreHorizontalIcon } from "lucide-react";
-
-/** ✅ DEMO DEALS DATA (real deals: BOGO, bundles, conditional, cart rules) */
-export const deals = Array.from({ length: 36 }, (_, i) => {
-  const n = i + 1;
-  const pad = String(n).padStart(3, "0");
-
-  const types = ["BOGO", "Bundle", "Conditional", "Cart"];
-  const type = types[i % types.length];
-
-  const triggers = [
-    "Wireless Mouse",
-    "Mechanical Keyboard",
-    "USB-C Hub",
-    "27” 4K Monitor",
-    "External SSD 1TB",
-    "Bluetooth Headphones",
-    "Gaming Chair",
-    "Laptop Stand",
-    "Wi-Fi Router AX3000",
-    "Studio Microphone",
-    "VR Headset",
-    "Webcam 1080p",
-  ];
-
-  const rewards = [
-    "Wireless Mouse",
-    "USB-C Hub",
-    "Laptop Stand",
-    "Ethernet Cable 2m",
-    "Wireless Charger",
-    "Smart Plug",
-    "Noise Cancelling Earbuds",
-    "Microphone Arm Stand",
-    "USB Flash Drive 128GB",
-    "HDMI Cable 4K",
-    "Power Bank 20k mAh",
-    "Smart LED Desk Lamp",
-  ];
-
-  const triggerA = triggers[i % triggers.length];
-  const triggerB = triggers[(i + 3) % triggers.length];
-  const reward = rewards[i % rewards.length];
-
-  const trigger =
-    type === "Bundle"
-      ? `${triggerA} + ${triggerB}`
-      : type === "Cart"
-        ? `Cart ≥ $${50 + (i % 6) * 50}`
-        : `Buy ${triggerA}`;
-
-  const benefit =
-    type === "BOGO"
-      ? `Get ${reward} Free`
-      : type === "Bundle"
-        ? `${10 + (i % 5) * 5}% off bundle`
-        : type === "Conditional"
-          ? `Get ${reward} ${25 + (i % 4) * 25}% off`
-          : `$${10 + (i % 5) * 5} off cart`;
-
-  const appliesTo =
-    type === "Cart"
-      ? "Entire Cart"
-      : i % 3 === 0
-        ? "Products"
-        : i % 3 === 1
-          ? "Category"
-          : "Collection";
-
-  const priority = 1 + (i % 10);
-
-  const status = i % 7 === 0 ? "Paused" : "Active";
-
-  const startDate = `Jan ${1 + (i % 20)}, 2026`;
-  const endDate = `Feb ${1 + (i % 20)}, 2026`;
-  const updatedAt =
-    i % 4 === 0
-      ? "Today"
-      : i % 4 === 1
-        ? "Yesterday"
-        : `Jan ${5 + (i % 20)}, 2026`;
-
-  return {
-    id: `D-${pad}`,
-    name:
-      type === "BOGO"
-        ? `BOGO on ${triggerA}`
-        : type === "Bundle"
-          ? `Bundle: ${triggerA} + ${triggerB}`
-          : type === "Conditional"
-            ? `Buy ${triggerA} Bonus`
-            : `Cart Discount ${n}`,
-    type,
-    trigger,
-    benefit,
-    appliesTo,
-    priority,
-    status,
-    startDate,
-    endDate,
-    updatedAt,
-  };
-});
+import SearchInput from "@/components/SearchInput";
+import { formatRelativeDate } from "@/lib/utils";
+import { useDebounce } from "@/lib/utils";
+import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteScrollInContainer } from "@/hooks/useInfiniteScrollInContainer";
+import { useRouter } from "next/navigation";
 
 export default function DealsPage() {
+  const router = useRouter();
+
+  const [searchQuery, setsearchQuery] = useState<string>("");
+  const debouncedQuery = useDebounce(searchQuery, 300);
+  const trimmedQuery = useMemo(() => debouncedQuery.trim(), [debouncedQuery]);
+
+  const {
+    data,
+    isLoading: dealsLoading,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useInfiniteQuery({
+    queryKey: ["DEALS_INFINITE", trimmedQuery],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) => GetAllDeals(trimmedQuery, 20, pageParam),
+    getNextPageParam: (lastPage) =>
+      lastPage?.hasMore ? (lastPage.page ?? 1) + 1 : undefined,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  });
+
+  const deals = useMemo(
+    () =>
+      data?.pages.flatMap(
+        (
+          p:
+            | {
+                deals: IDeal[];
+                page: number;
+                limit: number;
+                total: number;
+                hasMore: boolean;
+              }
+            | undefined,
+        ) => p?.deals ?? [],
+      ) ?? [],
+    [data],
+  );
+
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  const sentinelRef = useInfiniteScrollInContainer(
+    scrollRef as React.RefObject<HTMLElement>,
+    () => {
+      if (hasNextPage && !isFetchingNextPage) fetchNextPage();
+    },
+    !!hasNextPage,
+  );
+
   return (
-    <div className=" w-full h-full flex">
+    <div className="h-[calc(100vh-140px)] w-full flex flex-col gap-5">
+      {/* HEADER CARD */}
       <Card className="w-full bg-custom-primary-bg border-0">
-        <CardHeader className=" flex justify-between ">
-          <div className=" w-full flex flex-col gap-1">
-            <CardTitle>Deals</CardTitle>
-            <CardDescription>
-              Automatic offers like BOGO, bundles, conditional discounts, and
-              cart rules
-            </CardDescription>
+        <CardHeader className="flex flex-col gap-5">
+          <div className="w-full flex justify-between">
+            <div className="w-full flex flex-col gap-1">
+              <CardTitle>Deals</CardTitle>
+              <CardDescription>
+                Automatic offers like BOGO, bundles, conditional discounts, and
+                cart rules
+              </CardDescription>
+            </div>
+
+            {/* You said no dialogs - keep button for routing later */}
+            <Button className="bg-primary-text">Add Deal</Button>
           </div>
-          <div>
-            <Button className=" bg-primary-text"> Add Deal </Button>
-          </div>
+
+          <SearchInput
+            setSearchQuery={setsearchQuery}
+            SearchQuery={searchQuery}
+            placeholder={"Search for deals"}
+          />
         </CardHeader>
+      </Card>
 
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow className=" text-primary-text">
-                <TableHead>ID</TableHead>
-                <TableHead>Deal</TableHead>
-                <TableHead>Type</TableHead>
-                <TableHead>Trigger</TableHead>
-                <TableHead>Benefit</TableHead>
-                <TableHead>Applies To</TableHead>
-                <TableHead>Priority</TableHead>
-                <TableHead>Status</TableHead>
-                <TableHead>Start</TableHead>
-                <TableHead>End</TableHead>
-                <TableHead>Updated</TableHead>
-                <TableHead className="text-right">Actions</TableHead>
-              </TableRow>
-            </TableHeader>
+      {/* TABLE CARD */}
+      <Card className="flex-1 bg-custom-primary-bg border-0 overflow-hidden px-5">
+        <CardContent className="h-full p-0">
+          {dealsLoading ? (
+            <div className="w-full h-full flex items-center justify-center">
+              <DotLoader color="#3b2a1a" />
+            </div>
+          ) : (
+            <div
+              ref={scrollRef}
+              className="h-full overflow-y-auto overflow-x-auto"
+            >
+              <Table>
+                <TableHeader className="sticky top-0 z-10 bg-custom-primary-bg border-b">
+                  <TableRow className="text-primary-text">
+                    <TableHead>ID</TableHead>
+                    <TableHead>Deal</TableHead>
+                    <TableHead>Type</TableHead>
+                    <TableHead>Trigger</TableHead>
+                    <TableHead>Benefit</TableHead>
+                    <TableHead>Applies To</TableHead>
+                    <TableHead>Priority</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead>Start</TableHead>
+                    <TableHead>End</TableHead>
+                    <TableHead>Last updated</TableHead>
+                  </TableRow>
+                </TableHeader>
 
-            <TableBody>
-              {deals.map((deal) => (
-                <TableRow key={deal.id}>
-                  <TableCell className="font-medium">{deal.id}</TableCell>
-                  <TableCell className="font-medium">{deal.name}</TableCell>
-                  <TableCell>{deal.type}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {deal.trigger}
-                  </TableCell>
-                  <TableCell>{deal.benefit}</TableCell>
-                  <TableCell>{deal.appliesTo}</TableCell>
-                  <TableCell>{deal.priority}</TableCell>
-                  <TableCell>{deal.status}</TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {deal.startDate}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {deal.endDate}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">
-                    {deal.updatedAt}
-                  </TableCell>
+                <TableBody>
+                  {deals?.map((deal) => (
+                    <TableRow
+                      key={deal.id}
+                      className="h-13 cursor-pointer"
+                      onClick={() => router.push(`/inventory/d/${deal.id}`)}
+                    >
+                      <TableCell className="font-medium">{deal.id}</TableCell>
+                      <TableCell className="font-medium">
+                        {deal.title}
+                      </TableCell>
+                      <TableCell>{deal.type}</TableCell>
 
-                  <TableCell className="text-right">
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="ghost" size="icon" className="size-8">
-                          <MoreHorizontalIcon />
-                          <span className="sr-only">Open menu</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end">
-                        <DropdownMenuItem>Edit</DropdownMenuItem>
-                        <DropdownMenuItem>Duplicate</DropdownMenuItem>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuItem variant="destructive">
-                          Delete
-                        </DropdownMenuItem>
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+                      <TableCell className="text-muted-foreground">
+                        {deal.trigger ?? "-"}
+                      </TableCell>
+
+                      <TableCell>{deal.benefit ?? "-"}</TableCell>
+
+                      <TableCell className="text-muted-foreground">
+                        {formatAppliesTo(deal)}
+                      </TableCell>
+
+                      <TableCell>{deal.priority ?? "-"}</TableCell>
+                      <TableCell>{deal.status}</TableCell>
+
+                      <TableCell className="text-muted-foreground">
+                        {deal.start
+                          ? new Date(deal.start).toLocaleDateString()
+                          : "-"}
+                      </TableCell>
+
+                      <TableCell className="text-muted-foreground">
+                        {deal.end
+                          ? new Date(deal.end).toLocaleDateString()
+                          : "-"}
+                      </TableCell>
+
+                      <TableCell className="text-muted-foreground">
+                        {deal.updatedAt
+                          ? formatRelativeDate(deal.updatedAt)
+                          : "-"}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+
+              <div
+                ref={sentinelRef}
+                className="h-12 w-full flex items-center justify-center"
+              >
+                {isFetchingNextPage ? <DotLoader color="#3b2a1a" /> : null}
+              </div>
+
+              {!hasNextPage && deals.length > 0 ? (
+                <div className="py-1 text-center text-sm text-muted-foreground">
+                  No more deals.
+                </div>
+              ) : null}
+
+              {!dealsLoading && deals.length === 0 ? (
+                <div className="py-10 text-center text-sm text-muted-foreground">
+                  No deals found.
+                </div>
+              ) : null}
+            </div>
+          )}
         </CardContent>
       </Card>
     </div>
   );
+}
+
+function formatAppliesTo(deal: IDeal) {
+  if (!deal.scope) return "Global";
+
+  const scope = String(deal.scope).toLowerCase();
+  const count = deal.scopeIds?.length ?? 0;
+
+  if (scope === "products")
+    return count ? `Products (${count})` : "Products (All)";
+  if (scope === "categories")
+    return count ? `Categories (${count})` : "Categories (All)";
+  if (scope === "global" || scope === "all") return "Global";
+
+  return deal.scope;
 }

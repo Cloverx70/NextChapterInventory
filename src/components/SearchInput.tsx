@@ -9,9 +9,14 @@ import { useDebounce } from "@/lib/utils";
 interface SearchInputProps {
   SearchQuery: string;
   setSearchQuery: React.Dispatch<SetStateAction<string>>;
+  placeholder: string;
 }
 
-const SearchInput = ({ SearchQuery, setSearchQuery }: SearchInputProps) => {
+const SearchInput = ({
+  SearchQuery,
+  setSearchQuery,
+  placeholder,
+}: SearchInputProps) => {
   const debouncedQuery = useDebounce(SearchQuery, 300);
 
   useEffect(() => {
@@ -19,12 +24,12 @@ const SearchInput = ({ SearchQuery, setSearchQuery }: SearchInputProps) => {
   }, [debouncedQuery]);
 
   return (
-    <div className="w-full px-5">
+    <div className="w-full ">
       <div className="relative w-[20%] flex items-center">
         <Input
           type="text"
           className="w-full"
-          placeholder="Search for product"
+          placeholder={placeholder}
           value={SearchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
         />

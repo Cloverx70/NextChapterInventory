@@ -15,7 +15,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { GetProductById, UpdateProduct } from "../action";
-import React, { SetStateAction, useEffect } from "react";
+import React, { SetStateAction, useEffect, useMemo, useState } from "react";
 import {
   Select,
   SelectContent,
@@ -27,9 +27,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import FilePicker from "@/components/ui/filePicker";
+import { GetAllCategories } from "../../c/action";
 import { Input } from "@/components/ui/input";
 import { IoSearch } from "react-icons/io5";
+import { SimpleSelect } from "@/components/simpleSelect";
 import toaster from "@/components/ui/toaster";
+import { useDebounce } from "@/lib/utils";
 import z from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
 
@@ -58,11 +61,11 @@ const EditProductSchema = z.object({
   profitPrice: z.number().min(0.1).positive(),
   currency: z.enum(["$", "€"]),
   status: z.enum(["inactive", "active", "out-of-stock", "low-on-stock"]),
-
+  removeImage: z.boolean().optional(),
   cid: z.string().optional(),
 });
 
-type EditProductInputs = z.infer<typeof EditProductSchema>;
+export type EditProductInputs = z.infer<typeof EditProductSchema>;
 
 const EditProduct = ({ id, setEditOpen }: EditProductProps) => {
   const client = useQueryClient();
@@ -70,6 +73,19 @@ const EditProduct = ({ id, setEditOpen }: EditProductProps) => {
   const { data: Product, isLoading: ProductLoading } = useQuery({
     queryKey: ["PRODUCT", id],
     queryFn: () => GetProductById(id),
+    enabled: !!id,
+    refetchOnMount: "always",
+    staleTime: 0,
+  });
+
+  const [searchQuery, setsearchQuery] = useState("");
+  const debouncedQuery = useDebounce(searchQuery, 300);
+
+  const trimmedQuery = useMemo(() => debouncedQuery.trim(), [debouncedQuery]);
+
+  const { data, isLoading: CategoriesLoading } = useQuery({
+    queryKey: ["CATEGORIES", trimmedQuery],
+    queryFn: () => GetAllCategories(trimmedQuery, 1000, 1),
     enabled: !!id,
     refetchOnMount: "always",
     staleTime: 0,
@@ -85,10 +101,12 @@ const EditProduct = ({ id, setEditOpen }: EditProductProps) => {
       profitPrice: 0.0,
       currency: "$",
       status: "inactive",
-      cid: undefined,
+      cid: "none",
       image: undefined,
     },
   });
+
+  const IsDirtyField = EditProductsForm.formState.dirtyFields;
 
   const { mutate: MutateUpdateProduct, isPending: UpdateProductPending } =
     useMutation({
@@ -96,18 +114,19 @@ const EditProduct = ({ id, setEditOpen }: EditProductProps) => {
       mutationFn: (data: EditProductInputs) =>
         UpdateProduct(
           id,
-          data.status,
-          data.image,
-          data.title,
-          data.sku,
-          data.stock,
-          data.wholesalePrice,
-          data.profitPrice,
-          data.currency,
-          data.cid,
+          IsDirtyField.removeImage ? data.removeImage : undefined,
+          IsDirtyField.status ? data.status : undefined,
+          IsDirtyField.image ? data.image : undefined,
+          IsDirtyField.title ? data.title : undefined,
+          IsDirtyField.sku ? data.sku : undefined,
+          IsDirtyField.stock ? data.stock : undefined,
+          IsDirtyField.wholesalePrice ? data.wholesalePrice : undefined,
+          IsDirtyField.profitPrice ? data.profitPrice : undefined,
+          IsDirtyField.currency ? data.currency : undefined,
+          !IsDirtyField ? undefined : data.cid === "none" ? null : data.cid,
         ),
       onSuccess: () => {
-        client.invalidateQueries({ queryKey: ["PRODUCTS"] });
+        client.invalidateQueries({ queryKey: ["PRODUCTS_INFINITE"] });
 
         client.invalidateQueries({ queryKey: ["PRODUCT"] });
 
@@ -116,13 +135,14 @@ const EditProduct = ({ id, setEditOpen }: EditProductProps) => {
         toaster("Success", "Updated product successfully");
       },
       onError: (e) => {
-        EditProductsForm.reset();
+        EditProductsForm.clearErrors();
         toaster("Error", e.message);
       },
     });
 
   useEffect(() => {
     if (!Product) return;
+    if (!data?.categories) return;
 
     EditProductsForm.reset({
       title: Product.title ?? "",
@@ -132,10 +152,11 @@ const EditProduct = ({ id, setEditOpen }: EditProductProps) => {
       profitPrice: Number(Product.profitPrice) ?? 0,
       currency: Product.currency ?? "$",
       status: Product.status ?? "inactive",
-      cid: Product.category?.id,
+      cid: Product.category?.id ?? "none",
+      removeImage: false,
       image: undefined,
     });
-  }, [Product]);
+  }, [Product, data?.categories]);
 
   return (
     <DialogContent>
@@ -165,7 +186,10 @@ const EditProduct = ({ id, setEditOpen }: EditProductProps) => {
                     <FilePicker
                       file={field.value}
                       onFileSelect={(f) => field.onChange(f)}
-                      onRemove={() => field.onChange(undefined)}
+                      onRemove={() => {
+                        field.onChange(undefined);
+                        EditProductsForm.setValue("removeImage", true);
+                      }}
                       url={Product.ImageURL}
                     />
                   </FormControl>
@@ -200,23 +224,31 @@ const EditProduct = ({ id, setEditOpen }: EditProductProps) => {
                 <FormItem>
                   <FormLabel>Category</FormLabel>
                   <FormControl>
-                    <Select
-                      value={field.value ?? ""}
-                      onValueChange={field.onChange}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Select Category" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <div className=" relative w-full flex items-center ">
-                          <IoSearch
-                            className=" absolute right-3 text-primary-text"
-                            size={20}
-                          />
-                          <Input placeholder="Search a category" />
-                        </div>
-                      </SelectContent>
-                    </Select>
+                    <SimpleSelect
+                      searchBar={true}
+                      value={field.value ?? "none"}
+                      onChange={(v) => field.onChange(v)}
+                      placeholder="Select Category"
+                      searchQuery={searchQuery}
+                      setSearchQuery={setsearchQuery}
+                      options={
+                        CategoriesLoading
+                          ? [
+                              {
+                                value: "loading",
+                                label: "Loading...",
+                                disabled: true,
+                              },
+                            ]
+                          : [
+                              { value: "none", label: "No category" },
+                              ...(data?.categories ?? []).map((c) => ({
+                                value: c.id,
+                                label: c.name,
+                              })),
+                            ]
+                      }
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -230,25 +262,28 @@ const EditProduct = ({ id, setEditOpen }: EditProductProps) => {
                 <FormItem>
                   <FormLabel>Status</FormLabel>
                   <FormControl>
-                    <Select
-                      value={field.value ?? ""}
-                      onValueChange={field.onChange}
-                    >
-                      <SelectTrigger className="w-full">
-                        <SelectValue placeholder="Choose status" />
-                      </SelectTrigger>
-
-                      <SelectContent>
-                        <SelectItem value="inactive">Inactive</SelectItem>
-                        <SelectItem value="active">Active</SelectItem>
-                        <SelectItem value="low-on-stock">
-                          Low on stock
-                        </SelectItem>
-                        <SelectItem value="out-of-stock">
-                          Out of stock
-                        </SelectItem>
-                      </SelectContent>
-                    </Select>
+                    <SimpleSelect
+                      searchBar={false}
+                      value={field.value}
+                      onChange={(v) => field.onChange(v)}
+                      placeholder="Select status"
+                      options={
+                        ProductLoading
+                          ? [
+                              {
+                                value: "loading",
+                                label: "Loading...",
+                                disabled: true,
+                              },
+                            ]
+                          : [
+                              { value: "inactive", label: "Inactive" },
+                              { value: "active", label: "Active" },
+                              { value: "out-of-stock", label: "Out of stock" },
+                              { value: "low-on-stock", label: "Low on stock" },
+                            ]
+                      }
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -372,9 +407,18 @@ const EditProduct = ({ id, setEditOpen }: EditProductProps) => {
               )}
             />
 
-            <Button type="submit" className=" bg-primary-text mt-5">
+            <Button
+              type="submit"
+              className=" bg-primary-text mt-5 disabled:bg-muted disabled:text-muted-foreground"
+              disabled={
+                Object.keys(IsDirtyField).length === 0 || UpdateProductPending
+              }
+              onClick={() =>
+                console.log(EditProductsForm.getValues("removeImage"))
+              }
+            >
               {UpdateProductPending ? (
-                <ClipLoader color="#f6f1ea" size={20} />
+                <ClipLoader color="#000000" size={20} />
               ) : (
                 "Save"
               )}

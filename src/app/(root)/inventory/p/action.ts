@@ -20,7 +20,13 @@ export interface IProduct {
 }
 
 interface IAllResponse {
-  data: IProduct[];
+  data: {
+    products: IProduct[];
+    page: number;
+    limit: number;
+    total: number;
+    hasMore: boolean;
+  };
   message: string;
   code: number;
 }
@@ -31,11 +37,33 @@ interface IResponse {
   code: number;
 }
 
-export async function GetAllProducts(q: string) {
+export async function GetAllProducts(q: string, limit: number, page: number) {
   try {
     const query = q?.trim();
     const res: AxiosResponse<IAllResponse> = await AxiosInstance.get(
-      `/product/get-all`,
+      `/product`,
+      {
+        params: { q: query ? query : undefined, l: limit, p: page },
+        withCredentials: true,
+      },
+    );
+
+    if (res.status !== 200)
+      throw new Error(
+        res.data.message || "Something went wrong while retreiving products",
+      );
+
+    return res.data.data;
+  } catch (error) {
+    handleError(error);
+  }
+}
+
+export async function GetAllProductsUncategorized(q?: string) {
+  try {
+    const query = q?.trim();
+    const res: AxiosResponse<IAllResponse> = await AxiosInstance.get(
+      `/product/uncategorized`,
       {
         params: query ? { q: query } : undefined,
         withCredentials: true,
@@ -44,7 +72,8 @@ export async function GetAllProducts(q: string) {
 
     if (res.status !== 200)
       throw new Error(
-        res.data.message || "Something went wrong while retreiving products",
+        res.data.message ||
+          "Something went wrong while retreiving uncategorized products",
       );
 
     return res.data.data;
@@ -93,11 +122,10 @@ export async function CreateProduct(
     formData.append("wholesalePrice", wholesalePrice.toString());
     formData.append("profitPrice", profitPrice.toString());
     formData.append("currency", currency);
-
     if (cid) formData.append("cid", cid);
 
     const res: AxiosResponse<IAllResponse> = await AxiosInstance.post(
-      `/product/create`,
+      `/product`,
       formData,
       {
         withCredentials: true,
@@ -157,6 +185,7 @@ export async function DeleteProduct(id: string) {
 
 export async function UpdateProduct(
   id: string,
+  removeImage?: boolean,
   status?: "active" | "out-of-stock" | "low-on-stock" | "inactive",
   image?: File,
   title?: string,
@@ -165,11 +194,12 @@ export async function UpdateProduct(
   wholesalePrice?: number,
   profitPrice?: number,
   currency?: "$" | "€",
-  cid?: string | undefined,
+  cid?: string | null | undefined,
 ) {
   try {
     const formData = new FormData();
 
+    if (removeImage) formData.append("removeImage", `${removeImage}`);
     if (image) formData.append("image", image);
     if (title) formData.append("title", title);
     if (sku) formData.append("sku", sku);
@@ -178,7 +208,9 @@ export async function UpdateProduct(
       formData.append("wholesalePrice", wholesalePrice.toString());
     if (profitPrice) formData.append("profitPrice", profitPrice.toString());
     if (currency) formData.append("currency", currency);
-    if (cid) formData.append("cid", cid);
+    if (cid) {
+      formData.append("cid", cid);
+    } else if (cid === null) formData.append("cid", "null");
     if (status) formData.append("status", status);
 
     const res: AxiosResponse<IAllResponse> = await AxiosInstance.put(

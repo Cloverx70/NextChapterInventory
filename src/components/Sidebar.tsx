@@ -53,7 +53,7 @@ const Sidebar = () => {
           <RouteTab
             key={`main-${i.href}`}
             {...i}
-            isActive={path.startsWith(i.href)}
+            isActive={path.startsWith(i.baseHref)}
             sidebarOpen={sidebarOpen}
             setsidebarOpen={setsidebarOpen}
           />
@@ -66,7 +66,7 @@ const Sidebar = () => {
           <RouteTab
             key={`settings-${i.href}`}
             {...i}
-            isActive={path.startsWith(i.href)}
+            isActive={path.startsWith(i.baseHref)}
             sidebarOpen={sidebarOpen}
             setsidebarOpen={setsidebarOpen}
           />
