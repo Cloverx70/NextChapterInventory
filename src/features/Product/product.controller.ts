@@ -26,7 +26,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 export class ProductController {
   constructor(private readonly productService: ProductService) {}
 
-  @Post('create')
+  @Post()
   @UsePipes(
     new ValidationPipe({
       transform: true,
@@ -65,9 +65,18 @@ export class ProductController {
     return res.status(response?.code!).json({ ...response });
   }
 
-  @Get('get-all')
-  async findAll(@Res() res: Response, @Query('q') query?: string) {
-    const response = await this.productService.findAll(query);
+  @Get()
+  async findAll(
+    @Res() res: Response,
+    @Query('q') query: string,
+    @Query('l') limit: number,
+    @Query('p') page: number,
+  ) {
+    const response = await this.productService.findAll(
+      query,
+      Number(limit),
+      Number(page),
+    );
 
     return res.status(response?.code!).json({ ...response });
   }

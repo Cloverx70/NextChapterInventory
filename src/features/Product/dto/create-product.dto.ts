@@ -7,8 +7,7 @@ import {
   MaxLength,
   isEnum,
 } from 'class-validator';
-
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 
 export class CreateProductDto {
   @IsString()
@@ -39,6 +38,10 @@ export class CreateProductDto {
   currency: '$' | '€';
 
   @IsString()
+  @Transform(({ value }) => {
+    if (value === 'null') return null;
+    return value;
+  })
   @IsOptional()
   cid?: string;
 }

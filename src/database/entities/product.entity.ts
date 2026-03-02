@@ -58,6 +58,6 @@ export class Product {
   })
   category: Category | null;
 
-  @ManyToMany(() => Deal, (deal) => deal.products)
+  @ManyToMany(() => Deal, (d) => d.products)
   deals: Deal[];
 }

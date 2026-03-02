@@ -109,9 +109,11 @@ export class ProductService {
     }
   }
 
-  async findAll(q?: string) {
+  async findAll(q: string, limit: number, page: number) {
     try {
-      let productsQ = this.productRepo.createQueryBuilder('p');
+      let productsQ = this.productRepo
+        .createQueryBuilder('p')
+        .leftJoinAndSelect('p.category', 'category');
 
       if (q)
         productsQ = productsQ.where(
@@ -121,9 +123,22 @@ export class ProductService {
           },
         );
 
-      const products = await productsQ.getMany();
+      const [products, total] =
+        limit && page
+          ? await productsQ
+              .orderBy('p.updatedAt', 'DESC')
+              .skip((page - 1) * limit)
+              .take(limit)
+              .getManyAndCount()
+          : await productsQ.getManyAndCount();
 
-      return newResponse(200, 'Successfully retrieved products', products);
+      return newResponse(200, 'Successfully retrieved products', {
+        products,
+        page,
+        limit,
+        total,
+        hasMore: page * limit < total,
+      });
     } catch (e) {
       handleError(e);
     }
@@ -154,6 +169,10 @@ export class ProductService {
 
       if (!product) throw new NotFoundException('Product not found');
 
+      if (updateProductDto.cid === null) {
+        product.category = null;
+      }
+
       if (updateProductDto.cid) {
         const category = await this.categoryRepo.findOne({
           where: { id: updateProductDto.cid },
@@ -183,7 +202,7 @@ export class ProductService {
         product.ImageURL = s3Response?.url;
       }
 
-      if (!Image && product.ImageURL) {
+      if (product.ImageURL && updateProductDto.removeImage) {
         const deleteFileByUrlResponse = await this.s3Service.deleteFileByUrl(
           product.ImageURL,
         );
@@ -194,7 +213,14 @@ export class ProductService {
         product.ImageURL = null;
       }
 
-      if (updateProductDto.currency !== product.currency) {
+      const { cid, currency, ...RestDto } = updateProductDto;
+
+      Object.assign(product, RestDto);
+
+      if (
+        updateProductDto.currency &&
+        updateProductDto.currency !== product.currency
+      ) {
         const USD_TO_EUR = 0.85;
 
         if (updateProductDto.currency === '$') {
@@ -206,17 +232,11 @@ export class ProductService {
           product.wholesalePrice *= USD_TO_EUR;
           product.profitPrice *= USD_TO_EUR;
         }
-
-        product.totalPrice = product.wholesalePrice + product.profitPrice;
-
-        delete updateProductDto.wholesalePrice;
-        delete updateProductDto.profitPrice;
+        product.currency = currency;
       }
-      const { cid, ...RestDto } = updateProductDto;
 
-      Object.assign(product, RestDto);
-
-      console.log(updateProductDto.currency, product.currency);
+      product.totalPrice =
+        Number(product.wholesalePrice) + Number(product.profitPrice);
 
       await this.productRepo.save(product);
 
@@ -252,3 +272,4 @@ export class ProductService {
     }
   }
 }
+1;

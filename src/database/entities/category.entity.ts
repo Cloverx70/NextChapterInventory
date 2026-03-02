@@ -37,6 +37,6 @@ export class Category {
   @OneToMany(() => Product, (p) => p.category)
   products: Product[];
 
-  @ManyToMany(() => Deal, (deal) => deal.categories)
+  @ManyToMany(() => Deal, (d) => d.categories)
   deals: Deal[];
 }
