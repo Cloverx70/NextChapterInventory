@@ -1,7 +1,11 @@
-export default function newResponse(
+export default function newResponse<T = undefined>(
   code: number,
   message: string,
-  data?: object,
+  data?: T,
 ) {
-  return { code, message, data };
+  return {
+    code,
+    message,
+    ...(data === undefined ? {} : { data }),
+  };
 }

@@ -11,19 +11,28 @@ import {
 import { Category } from './category.entity';
 import { Product } from './product.entity';
 
-export type DealAppliesTo = 'products' | 'categories' | 'cart';
-export type DealStatus = 'active' | 'paused';
-
 export enum DealType {
-  QUANTITY_PRICE = 'QUANTITY_PRICE',
-  BOGO = 'BOGO',
   PERCENT_OFF = 'PERCENT_OFF',
-  PROMO_CODE = 'PROMO_CODE',
   AMOUNT_OFF = 'AMOUNT_OFF',
+  BOGO = 'BOGO',
+  QUANTITY_PRICE = 'QUANTITY_PRICE',
+  PROMO_CODE = 'PROMO_CODE',
   CART_THRESHOLD = 'CART_THRESHOLD',
 }
 
-@Entity()
+export enum DealScope {
+  PRODUCTS = 'products',
+  CATEGORIES = 'categories',
+  CART = 'cart',
+}
+
+export enum DealStatus {
+  DRAFT = 'draft',
+  ACTIVE = 'active',
+  PAUSED = 'paused',
+}
+
+@Entity('deal')
 export class Deal {
   @PrimaryGeneratedColumn('uuid')
   id: string;
@@ -31,47 +40,43 @@ export class Deal {
   @Column({ type: 'varchar', length: 120 })
   title: string;
 
-  @Column({ type: 'varchar' })
-  benefit: string;
-
-  @Column({ type: 'varchar' })
-  trigger: string;
+  @Column({ type: 'varchar', length: 500, nullable: true })
+  description: string | null;
 
   @Column({ type: 'enum', enum: DealType })
   type: DealType;
 
+  @Column({ type: 'enum', enum: DealScope })
+  scope: DealScope;
+
+  // Only type-specific rule data belongs in config. Target IDs do not.
   @Column({ type: 'json' })
-  config: Record<string, any>;
-
-  @Column({ type: 'enum', enum: ['products', 'categories', 'cart'] })
-  scope: DealAppliesTo;
-
-  @Column({ type: 'json', nullable: true })
-  scopeIds: string[];
+  config: Record<string, unknown>;
 
   @Column({ type: 'int', default: 0 })
   priority: number;
 
-  @Column({ type: 'enum', enum: ['active', 'paused'], default: 'active' })
+  @Column({
+    type: 'enum',
+    enum: DealStatus,
+    default: DealStatus.DRAFT,
+  })
   status: DealStatus;
 
   @Column({ type: 'boolean', default: false })
-  allowWithOtherDeals: boolean;
-
-  @Column({ type: 'boolean', default: false })
-  allowWithPromoCodes: boolean;
+  stackable: boolean;
 
   @Column({ type: 'datetime', nullable: true })
-  start?: Date;
+  start: Date | null;
 
   @Column({ type: 'datetime', nullable: true })
-  end?: Date;
+  end: Date | null;
 
-  @ManyToMany(() => Product, (p) => p.deals)
+  @ManyToMany(() => Product, (product) => product.deals)
   @JoinTable()
   products: Product[];
 
-  @ManyToMany(() => Category, (c) => c.deals)
+  @ManyToMany(() => Category, (category) => category.deals)
   @JoinTable()
   categories: Category[];
 

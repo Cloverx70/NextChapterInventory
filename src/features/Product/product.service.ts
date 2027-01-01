@@ -13,6 +13,7 @@ import handleError from 'src/utils/handleError';
 import newResponse from 'src/utils/newResponse';
 import { InjectRepository } from '@nestjs/typeorm';
 import { S3Service } from 'src/utils/S3/s3.service';
+import { RecountStockDto } from './dto/recount-stock.dto';
 
 @Injectable()
 export class ProductService {
@@ -241,6 +242,28 @@ export class ProductService {
       await this.productRepo.save(product);
 
       return newResponse(200, 'Successfully updated product');
+    } catch (e) {
+      handleError(e);
+    }
+  }
+
+  async recountStock(id: string, RecountStockDto: RecountStockDto) {
+    try {
+      const product = await this.productRepo.findOne({ where: { id: id } });
+      if (!product) throw new NotFoundException('product not found');
+
+      if (RecountStockDto.type === 'increment') {
+        product.stock += RecountStockDto.stockAdjustment;
+      } else {
+        if (!RecountStockDto.reason)
+          throw new BadRequestException('Reason should not be empty');
+
+        product.stock -= RecountStockDto.stockAdjustment;
+      }
+
+      await this.productRepo.save(product);
+
+      return newResponse(201, 'recounted stock successfully');
     } catch (e) {
       handleError(e);
     }

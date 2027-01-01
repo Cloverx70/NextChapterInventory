@@ -21,8 +21,12 @@ import { CreateProductDto } from './dto/create-product.dto';
 import { UpdateProductDto } from './dto/update-product.dto';
 import type { Response } from 'express';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { UserRole } from 'src/database/entities/user.entity';
+import { RecountStockDto } from './dto/recount-stock.dto';
 
 @Controller('product')
+@Roles(UserRole.ADMIN, UserRole.STAFF)
 export class ProductController {
   constructor(private readonly productService: ProductService) {}
 
@@ -113,6 +117,28 @@ export class ProductController {
       id,
       updateProductDto,
       Image,
+    );
+
+    return res.status(response?.code!).json({ ...response });
+  }
+
+  @Put('stock-recount/:id')
+  @UsePipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  )
+  @UseInterceptors(FileInterceptor('image'))
+  async stockRecount(
+    @Param('id') id: string,
+    @Body() RecountStockDto: RecountStockDto,
+    @Res() res: Response,
+  ) {
+    const response = await this.productService.recountStock(
+      id,
+      RecountStockDto,
     );
 
     return res.status(response?.code!).json({ ...response });

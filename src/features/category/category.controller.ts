@@ -1,49 +1,39 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
+  Get,
+  Param,
+  Post,
+  Put,
   Query,
   Res,
-  UsePipes,
-  ValidationPipe,
-  Put,
 } from '@nestjs/common';
 import type { Response } from 'express';
+
+import { UserRole } from 'src/database/entities/user.entity';
+import { Roles } from '../auth/decorators/roles.decorator';
 import { CategoryService } from './category.service';
 import { CreateCategoryDto } from './dto/create-category.dto';
 import { UpdateCategoryDto } from './dto/update-category.dto';
 
 @Controller('category')
+@Roles(UserRole.ADMIN, UserRole.STAFF)
 export class CategoryController {
   constructor(private readonly categoryService: CategoryService) {}
 
   @Post()
-  @UsePipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  )
-  async create(
-    @Body() createCategoryDto: CreateCategoryDto,
-    @Res() res: Response,
-  ) {
-    const response = await this.categoryService.create(createCategoryDto);
-
+  async create(@Body() dto: CreateCategoryDto, @Res() res: Response) {
+    const response = await this.categoryService.create(dto);
     return res.status(response.code).json(response);
   }
 
   @Get()
   async findAll(
     @Res() res: Response,
-    @Query('q') query: string,
-    @Query('l') limit: number,
-    @Query('p') page: number,
+    @Query('q') query = '',
+    @Query('l') limit = 20,
+    @Query('p') page = 1,
   ) {
     const response = await this.categoryService.findAll(
       query,
@@ -57,32 +47,22 @@ export class CategoryController {
   @Get(':id')
   async findOne(@Param('id') id: string, @Res() res: Response) {
     const response = await this.categoryService.findOne(id);
-
     return res.status(response.code).json(response);
   }
 
   @Put(':id')
-  @UsePipes(
-    new ValidationPipe({
-      whitelist: true,
-      forbidNonWhitelisted: true,
-      transform: true,
-    }),
-  )
   async update(
     @Param('id') id: string,
-    @Body() updateCategoryDto: UpdateCategoryDto,
+    @Body() dto: UpdateCategoryDto,
     @Res() res: Response,
   ) {
-    const response = await this.categoryService.update(id, updateCategoryDto);
-
+    const response = await this.categoryService.update(id, dto);
     return res.status(response.code).json(response);
   }
 
   @Delete(':id')
   async remove(@Param('id') id: string, @Res() res: Response) {
     const response = await this.categoryService.delete(id);
-
     return res.status(response.code).json(response);
   }
 }

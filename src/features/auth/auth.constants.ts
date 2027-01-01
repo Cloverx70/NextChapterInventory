@@ -1,0 +1,4 @@
+export const AUTH_COOKIE_NAME = 'NEXT_CHAPTER_AUTH_TOKEN';
+export const AUTH_COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 7;
+export const MAX_LOGIN_ATTEMPTS = 5;
+export const LOGIN_LOCK_MINUTES = 15;

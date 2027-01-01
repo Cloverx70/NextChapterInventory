@@ -21,11 +21,6 @@ export class CreateProductDto {
   @Type(() => Number)
   @IsNumber()
   @IsNotEmpty()
-  stock: number;
-
-  @Type(() => Number)
-  @IsNumber()
-  @IsNotEmpty()
   wholesalePrice: number;
 
   @Type(() => Number)

@@ -25,14 +25,14 @@ export class Product {
   @Column({ type: 'varchar', unique: true })
   sku: string;
 
-  @Column({ type: 'int' })
+  @Column({ type: 'int', default: 0 })
   stock: number;
 
   @Column({
     type: 'enum',
-    enum: ['active', 'out-of-stock', 'low-on-stock', 'inactive'],
+    enum: ['active', 'inactive'],
   })
-  status: 'active' | 'out-of-stock' | 'low-on-stock' | 'inactive';
+  status: 'active' | 'inactive';
 
   @Column({ type: 'decimal', precision: 10, scale: 2, nullable: true })
   totalPrice: number;

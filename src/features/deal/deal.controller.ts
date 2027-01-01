@@ -1,49 +1,38 @@
 import {
-  Controller,
-  Get,
-  Post,
   Body,
-  Patch,
-  Param,
+  Controller,
   Delete,
-  UsePipes,
-  ValidationPipe,
-  Res,
-  Query,
+  Get,
+  Param,
+  Post,
   Put,
+  Query,
+  Res,
 } from '@nestjs/common';
-import { DealService } from '../deal/deal.service';
+import type { Response } from 'express';
+
+import { UserRole } from 'src/database/entities/user.entity';
+import { Roles } from '../auth/decorators/roles.decorator';
+import { DealService } from './deal.service';
 import { CreateDealDto } from './dto/create-deal.dto';
 import { UpdateDealDto } from './dto/update-deal.dto';
-import { Response } from 'express';
-import { ValidateStartEndTimePipe } from 'src/pipes/validate-start-end-time.pipe';
 
 @Controller('deal')
+@Roles(UserRole.ADMIN, UserRole.STAFF)
 export class DealController {
   constructor(private readonly dealService: DealService) {}
 
   @Post()
-  @UsePipes(
-    new ValidationPipe({
-      transform: true,
-      forbidNonWhitelisted: true,
-      whitelist: true,
-    }),
-  )
-  async create(
-    @Body(ValidateStartEndTimePipe) createDealDto: CreateDealDto,
-    @Res() res: Response,
-  ) {
-    const response = await this.dealService.create(createDealDto);
-
+  async create(@Body() dto: CreateDealDto, @Res() res: Response) {
+    const response = await this.dealService.create(dto);
     return res.status(response.code).json(response);
   }
 
   @Get()
   async findAll(
-    @Query('q') query: string,
-    @Query('l') limit: number,
-    @Query('p') page: number,
+    @Query('q') query = '',
+    @Query('l') limit = 20,
+    @Query('p') page = 1,
     @Res() res: Response,
   ) {
     const response = await this.dealService.findAll(
@@ -51,41 +40,28 @@ export class DealController {
       Number(limit),
       Number(page),
     );
-
     return res.status(response.code).json(response);
   }
 
   @Get(':id')
   async findOne(@Param('id') id: string, @Res() res: Response) {
     const response = await this.dealService.findOne(id);
-
     return res.status(response.code).json(response);
   }
 
   @Put(':id')
-  @UsePipes(
-    new ValidationPipe({
-      transform: true,
-      forbidNonWhitelisted: true,
-      whitelist: true,
-    }),
-  )
   async update(
     @Param('id') id: string,
-    @Body() updateDealDto: UpdateDealDto,
+    @Body() dto: UpdateDealDto,
     @Res() res: Response,
   ) {
-    console.log(updateDealDto.config);
-
-    const response = await this.dealService.update(id, updateDealDto);
-
+    const response = await this.dealService.update(id, dto);
     return res.status(response.code).json(response);
   }
 
   @Delete(':id')
   async remove(@Param('id') id: string, @Res() res: Response) {
     const response = await this.dealService.remove(id);
-
     return res.status(response.code).json(response);
   }
 }
