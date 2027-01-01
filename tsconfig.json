@@ -28,7 +28,9 @@
     "**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts",
-    "**/*.mts"
+    "**/*.mts",
+    "src/app/auth/register/pagetsx",
+    "src/app/(public)/cart/pagetsx"
   ],
   "exclude": ["node_modules"]
 }

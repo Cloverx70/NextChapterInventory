@@ -1,178 +1,78 @@
-import { AxiosInstance } from "@/lib/constants";
-import { AxiosResponse } from "axios";
-import { ICategory } from "../c/action";
-import { IProduct } from "../p/action";
-import { handleError } from "@/lib/utils";
+import { AxiosInstance } from '@/lib/constants';
+import { handleError } from '@/lib/utils';
+import type { Deal, DealInput } from '@/types/inventory';
 
-export type DealAppliesTo = "products" | "categories" | "cart";
-export type DealStatus = "active" | "paused";
-
-export enum DealType {
-  QUANTITY_PRICE = "QUANTITY_PRICE",
-  BOGO = "BOGO",
-  PERCENT_OFF = "PERCENT_OFF",
-  PROMO_CODE = "PROMO_CODE",
-  AMOUNT_OFF = "AMOUNT_OFF",
-  CART_THRESHOLD = "CART_THRESHOLD",
-}
-
-export interface IBogoConfig {
-  buyProductId: string;
-  buyQty: number;
-  getProductId: string;
-  getQty: number;
-  getPercentOff?: number;
-}
-
-export interface IPercentOffConfig {
-  percent: number;
-}
-
-export interface IPromocodeConfig {
-  code: string;
-  benefit: IPercentOffConfig;
-}
-
-export interface QuantityPriceTier {
-  minQty: number;
-  price: number;
-  currency: "$" | "€";
-}
-
-export interface IQuantityPriceConfig {
-  tiers: QuantityPriceTier[];
-}
-
-export interface IDeal {
-  id: string;
-  title: string;
-  benefit: string;
-  trigger: string;
-  type: DealType;
-  config: Record<string, unknown>;
-  scope: DealAppliesTo;
-  scopeIds: string[];
-  priority: number;
-  status: DealStatus;
-  allowWithOtherDeals: boolean;
-  allowWithPromoCodes: boolean;
-  start?: Date;
-  end?: Date;
-  products: IProduct[];
-  categories: ICategory[];
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-interface IAllResponse {
+interface ApiResponse<T> {
   code: number;
   message: string;
-  data: {
-    deals: IDeal[];
-    page: number;
-    limit: number;
-    total: number;
-    hasMore: boolean;
-  };
-}
-interface IResponse {
-  code: number;
-  message: string;
-  data?: IDeal;
+  data: T;
 }
 
-export async function GetAllDeals(q: string, limit: number, page: number) {
+export interface DealsPageData {
+  deals: Deal[];
+  page: number;
+  limit: number;
+  total: number;
+  hasMore: boolean;
+}
+
+export async function getDeals(q = '', limit = 20, page = 1) {
   try {
-    const query = q?.trim();
-    const res: AxiosResponse<IAllResponse> = await AxiosInstance.get(`/deal`, {
-      params: { q: query ? query : undefined, l: limit, p: page },
+    const res = await AxiosInstance.get<ApiResponse<DealsPageData>>('/deal', {
+      params: { q: q.trim() || undefined, l: limit, p: page },
       withCredentials: true,
     });
-
-    if (res.status !== 200)
-      throw new Error(
-        res.data.message || "Something went wrong while retreiving deals",
-      );
-
     return res.data.data;
   } catch (error) {
     handleError(error);
+    throw error;
   }
 }
 
-export async function GetDeal(id: string) {
+export async function getDeal(id: string) {
   try {
-    const res: AxiosResponse<IResponse> = await AxiosInstance.get(
-      `/deal/${id}`,
-      {
-        withCredentials: true,
-      },
-    );
-
-    if (res.status !== 200)
-      throw new Error(
-        res.data.message || "Something went wrong while retreiving deal",
-      );
-
+    const res = await AxiosInstance.get<ApiResponse<Deal>>(`/deal/${id}`, {
+      withCredentials: true,
+    });
     return res.data.data;
   } catch (error) {
     handleError(error);
+    throw error;
   }
 }
 
-export async function UpdateDeal(
-  id: string,
-  type:
-    | "QUANTITY_PRICE"
-    | "BOGO"
-    | "PROMO_CODE"
-    | "PERCENT_OFF"
-    | "AMOUNT_OFF"
-    | "CART_THRESHOLD",
-
-  title?: string,
-  benefit?: string,
-  trigger?: string,
-  scope?: "products" | "categories" | "cart",
-  scopeIds?: string[],
-  priority?: number,
-  status?: "active" | "paused",
-  allowWithOtherDeals?: boolean,
-  allowWithPromoCodes?: boolean,
-  start?: Date,
-  end?: Date,
-  config?: Record<string, unknown>,
-) {
+export async function createDeal(input: DealInput) {
   try {
-    const res: AxiosResponse<IResponse> = await AxiosInstance.put(
-      `/deal/${id}`,
-      {
-        title,
-        benefit,
-        trigger,
-        scope,
-        scopeIds,
-        priority,
-        status,
-        allowWithOtherDeals,
-        allowWithPromoCodes,
-        start,
-        end,
-        type,
-        config,
-      },
-      {
-        withCredentials: true,
-      },
-    );
-
-    if (res.status !== 200)
-      throw new Error(
-        res.data.message || "Something went wrong while updating the product",
-      );
-
+    const res = await AxiosInstance.post<ApiResponse<Deal>>('/deal', input, {
+      withCredentials: true,
+    });
     return res.data.data;
   } catch (error) {
     handleError(error);
+    throw error;
+  }
+}
+
+export async function updateDeal(id: string, input: DealInput) {
+  try {
+    const res = await AxiosInstance.put<ApiResponse<Deal>>(`/deal/${id}`, input, {
+      withCredentials: true,
+    });
+    return res.data.data;
+  } catch (error) {
+    handleError(error);
+    throw error;
+  }
+}
+
+export async function deleteDeal(id: string) {
+  try {
+    const res = await AxiosInstance.delete<ApiResponse<undefined>>(`/deal/${id}`, {
+      withCredentials: true,
+    });
+    return res.data;
+  } catch (error) {
+    handleError(error);
+    throw error;
   }
 }

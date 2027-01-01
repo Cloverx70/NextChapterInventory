@@ -5,13 +5,34 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --color-custom-primary-bg: #f6f1ea;
-  --color-section-bg: #fff8f1;
-  --color-footer: #efe6da;
-  --color-primary-text: #3b2a1a;
+  /* Main backgrounds */
+  --color-custom-primary-bg: #f5ebdd;
+  --color-section-bg: #fffaf4;
+  --color-footer: #ead7c0;
+
+  /* Typography */
+  --color-primary-text: #2f1c16;
+  --color-secondary-text: #806b60;
+
+  /* Brand */
+  --color-primary: #7a1f2b;
+  --color-primary-hover: #5c1720;
+
+  /* Accent */
+  --color-accent-burgundy: #690119;
+  --color-accent-cream: #d9bea0;
+
+  /* UI surfaces */
+  --color-border: #e4d3c2;
+  --color-soft-bg: #f0e1d0;
+
+  /* Semantic colors */
+  --color-success: #4f7658;
+  --color-warning: #b98238;
+  --color-danger: #a8323e;
+
   --font-urbanist: "Urbanist", sans-serif;
 }
-
 @utility font-urbanist {
   font-family: var(--font-urbanist);
 }
@@ -124,6 +145,26 @@
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+}
+
+.legal-copy p {
+  margin: 0;
+}
+
+.legal-copy ul {
+  list-style: disc;
+  padding-left: 1.5rem;
+}
+
+.legal-copy li {
+  padding-left: 0.25rem;
+  margin: 0.35rem 0;
+}
+
+.legal-copy a {
+  color: #76202b;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 @layer base {

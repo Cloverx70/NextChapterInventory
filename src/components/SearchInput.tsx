@@ -1,42 +1,45 @@
 "use client";
 
-import React, { SetStateAction, useEffect } from "react";
-
-import { Input } from "./ui/input";
-import { IoSearch } from "react-icons/io5";
-import { useDebounce } from "@/lib/utils";
+import { Input } from "@/components/ui/input";
+import { SearchIcon } from "lucide-react";
 
 interface SearchInputProps {
   SearchQuery: string;
-  setSearchQuery: React.Dispatch<SetStateAction<string>>;
-  placeholder: string;
+  setSearchQuery: React.Dispatch<React.SetStateAction<string>>;
+  placeholder?: string;
 }
 
-const SearchInput = ({
+export default function SearchInput({
   SearchQuery,
   setSearchQuery,
-  placeholder,
-}: SearchInputProps) => {
-  const debouncedQuery = useDebounce(SearchQuery, 300);
-
-  useEffect(() => {
-    console.log("Searching for:", debouncedQuery);
-  }, [debouncedQuery]);
-
+  placeholder = "Search...",
+}: SearchInputProps) {
   return (
-    <div className="w-full ">
-      <div className="relative w-[20%] flex items-center">
-        <Input
-          type="text"
-          className="w-full"
-          placeholder={placeholder}
-          value={SearchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-        />
-        <IoSearch size={25} className="absolute right-2" color="#3b2a1a" />
-      </div>
+    <div className="relative w-full min-w-0">
+      <SearchIcon
+        className="
+          pointer-events-none
+          absolute
+          left-3
+          top-1/2
+          size-4
+          -translate-y-1/2
+          text-secondary-text
+        "
+      />
+
+      <Input
+        type="search"
+        value={SearchQuery}
+        onChange={(e) => setSearchQuery(e.target.value)}
+        placeholder={placeholder}
+        className="
+          block
+          w-full
+          min-w-0
+          pl-9
+        "
+      />
     </div>
   );
-};
-
-export default SearchInput;
+}

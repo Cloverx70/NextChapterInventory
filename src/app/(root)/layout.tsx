@@ -1,29 +1,15 @@
-import "./../../styles/globals.css";
-
-import { AnimatePresence } from "framer-motion";
-import type { Metadata } from "next";
+import AuthGate from "@/components/AuthGate";
 import Sidebar from "@/components/Sidebar";
-import { Toaster } from "react-hot-toast";
 
-export const metadata: Metadata = {
-  title: "Home",
-  description: "Home",
-};
-
-export default function RootLayout({
+export default function DashboardLayout({
   children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+}: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body
-        className={`antialiased relative flex text-primary-text bg-section-bg font-urbanist`}
-      >
+    <AuthGate>
+      <div className="flex min-h-screen w-full bg-section-bg text-primary-text">
         <Sidebar />
-        <Toaster position="bottom-right" />
-        <AnimatePresence mode="wait">{children}</AnimatePresence>
-      </body>
-    </html>
+        <main className="min-w-0 flex-1 pt-16 md:pt-0">{children}</main>
+      </div>
+    </AuthGate>
   );
 }

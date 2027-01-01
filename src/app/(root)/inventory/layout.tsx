@@ -1,54 +1,43 @@
 "use client";
 
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BadgePercent, Boxes, FolderTree } from "lucide-react";
 
-import DataFramePill from "../dashboard/_components/DataFramePill";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export default function InventoryLayoutPage({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  const path = usePathname();
+const tabs = [
+  { href: "/inventory/p", label: "Products", icon: Boxes },
+  { href: "/inventory/c", label: "Categories", icon: FolderTree },
+  { href: "/inventory/d", label: "Deals", icon: BadgePercent },
+];
 
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        retry: 1,
-        refetchOnWindowFocus: false,
-      },
-    },
-  });
+export default function InventoryLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+
   return (
-    <div className="w-full p-5 flex flex-col gap-5 max-h-screen">
-      <div className=" h-[10vh] flex flex-col gap-5 ">
-        <div className="flex flex-col gap-10">
-          <p className="text-3xl">Inventory</p>
-        </div>
-        <div className=" w-full flex justify-start items-center gap-3">
-          <Link href={"/inventory/p"}>
-            <DataFramePill
-              label="Products"
-              className={`${path.startsWith("/inventory/p") ? "bg-primary-text hover:bg-primary-text text-custom-primary-bg" : ""}`}
-            />
-          </Link>
-          <Link href={"/inventory/c"}>
-            <DataFramePill
-              label="Categories"
-              className={`${path.startsWith("/inventory/c") ? "bg-primary-text hover:bg-primary-text text-custom-primary-bg" : ""}`}
-            />
-          </Link>
-          <Link href={"/inventory/d"}>
-            <DataFramePill
-              label="Deals"
-              className={`${path.startsWith("/inventory/d") ? "bg-primary-text hover:bg-primary-text text-custom-primary-bg" : ""}`}
-            />
-          </Link>
+    <div className="flex min-h-0 w-full flex-1 flex-col gap-4 p-4 sm:p-5 lg:p-6">
+      <div className="shrink-0 rounded-2xl border border-border/70 bg-white p-4 shadow-sm sm:p-5">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary/70">
+              Operations
+            </p>
+            <h1 className="mt-1 text-2xl font-semibold text-primary-text sm:text-3xl">
+              Inventory
+            </h1>
+            <p className="mt-1 max-w-2xl text-sm text-secondary-text">
+              Products own stock, pricing and category assignment. Deals are
+              promotional rules, not inventory state.
+            </p>
+          </div>
         </div>
       </div>
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+
+      <div className="min-h-0 flex-1">{children}</div>
     </div>
   );
 }
